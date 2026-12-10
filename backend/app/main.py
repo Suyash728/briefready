@@ -80,10 +80,6 @@ def health():
 
 
 # Feature routers (imported after load_dotenv so they see the env).
-from app.routes import samples  # noqa: E402
+from app.routers import review  # noqa: E402
 
-app.include_router(samples.router)
-from app.routes import runs  # noqa: E402
-
-run_dependencies: list = []
-app.include_router(runs.router, dependencies=run_dependencies)
+app.include_router(review.router)

@@ -38,18 +38,6 @@ SAMPLE_REQUESTS: list[SampleRequest] = [
     ),
 ]
 
-# Legacy alias retained until /api/samples replaces /samples.
-SAMPLES = [
-    {
-        "id": s.id,
-        "title": s.title,
-        "input": s.raw_text,
-        "raw_text": s.raw_text,
-        "channel": s.channel,
-    }
-    for s in SAMPLE_REQUESTS
-]
-
 
 def get_sample_requests() -> list[SampleRequest]:
     """Return the curated sample client requests."""
