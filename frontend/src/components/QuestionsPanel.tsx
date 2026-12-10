@@ -34,8 +34,12 @@ export default function QuestionsPanel({
     const formatted = questions
       .map((q, i) => `${i + 1}. [${q.priority.toUpperCase()}] ${q.question}\n   Why: ${q.reason}`)
       .join("\n\n");
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(formatted);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(formatted);
+      }
+    } catch {
+      // Clipboard permission may be restricted in headless contexts
     }
     setCopied(true);
     setTimeout(() => setCopied(false), 3000);

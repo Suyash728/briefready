@@ -8,4 +8,4 @@
 | R4 | Flag vague terms ("modern", "simple", "quickly", "ASAP") & name unsettled decisions | ISO 29148 `smells.py` + bidirectional `HighlightPane` | `backend/tests/test_smells.py`, `frontend/src/components/__tests__/spans.test.ts` | [x] |
 | R5 | Editable brief & deliverables checklist using Confirmed details only; unresolved marked `To be confirmed` | Confirmed-only synthesizer, `BriefEditor`, Readiness Score | `backend/tests/test_readiness.py`, `frontend/src/components/__tests__/BriefEditor.test.tsx` | [x] |
 | R6 | Short, prioritized client questions user can edit & copy | Blocker-ranked `QuestionsPanel` + 1-click Copy (Brief / Checklist / Questions) | `frontend/e2e/demo.spec.ts` | [x] |
-| R7 | Resilient LLM fallback, prompt-injection defense, WCAG accessibility | 3-tier `llm.py`, XML delimiters, CSP/rate limit, `aria-live` TracePanel, axe-core | `backend/tests/test_review_api.py`, `frontend/e2e/demo.spec.ts` | [ ] |
+| R7 | Resilient LLM fallback, prompt-injection defense, WCAG accessibility | 3-tier `llm.py`, XML delimiters, CSP/rate limit, `aria-live` TracePanel, axe-core | `backend/tests/test_review_api.py`, `frontend/e2e/demo.spec.ts` | [x] |

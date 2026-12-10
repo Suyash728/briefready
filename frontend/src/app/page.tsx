@@ -217,8 +217,12 @@ export default function HomePage() {
   };
 
   const copyText = async (text: string) => {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      }
+    } catch {
+      // Clipboard permission may be restricted in headless contexts
     }
   };
 
@@ -267,7 +271,10 @@ export default function HomePage() {
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12">
+      <main
+        aria-label="BriefReady"
+        className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12"
+      >
         {/* Left Pane: Intake + Original Preserved Wording */}
         <div className="space-y-6 lg:col-span-5">
           <section
@@ -382,9 +389,9 @@ export default function HomePage() {
                     role="tab"
                     id={`tab-${tabId}`}
                     aria-selected={activeTab === tabId}
-                    aria-controls={`panel-${tabId}`}
+                    aria-controls={result && activeTab === tabId ? `panel-${tabId}` : undefined}
                     onClick={() => setActiveTab(tabId)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-slate-900 ${
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900 ${
                       activeTab === tabId
                         ? "bg-slate-900 text-white"
                         : "bg-slate-100 text-slate-800 hover:bg-slate-200"
@@ -464,7 +471,7 @@ export default function HomePage() {
                                       key={qi}
                                       type="button"
                                       onClick={() => setActiveRefId(claim.id)}
-                                      className="rounded border border-slate-300 bg-slate-50 px-2 py-0.5 text-xs text-slate-800 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                                      className="min-h-[24px] min-w-[24px] rounded border border-slate-300 bg-slate-50 px-2 py-1 text-xs text-slate-800 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-900"
                                     >
                                       &ldquo;{q.quote}&rdquo;
                                     </button>

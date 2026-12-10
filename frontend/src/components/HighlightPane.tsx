@@ -72,7 +72,7 @@ export default function HighlightPane({
               onClick={() => onSelectRef(primaryRef)}
               aria-pressed={isActive}
               aria-label={`${seg.kind} highlight: ${seg.text}`}
-              className={`inline cursor-pointer rounded-sm px-0.5 text-left transition focus:outline-none focus:ring-2 focus:ring-slate-900 ${
+              className={`inline-flex min-h-[24px] min-w-[24px] items-center justify-center cursor-pointer rounded-sm px-1 py-0.5 text-left transition focus:outline-none focus:ring-2 focus:ring-slate-900 ${
                 SEGMENT_STYLES[seg.kind]
               } ${isActive ? "ring-2 ring-slate-900 font-medium" : ""}`}
             >
