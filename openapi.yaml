@@ -1,105 +1,89 @@
 openapi: 3.1.0
 info:
-  title: BriefReady
-  version: 0.1.0
-  description: Frozen contract. Every response is the envelope {success, data, error}.
-servers:
-  - url: http://localhost:8787
-components:
-  schemas:
-    Envelope:
-      type: object
-      required: [success, data, error]
-      properties:
-        success: {type: boolean}
-        data: {}
-        error: {type: [string, "null"]}
-  responses:
-    ValidationError:
-      description: invalid request body (missing field, wrong type, empty or too-long input)
-      content:
-        application/json:
-          schema: {$ref: "#/components/schemas/Envelope"}
-          example: {success: false, data: null, error: "invalid request: input: String should have at least 1 character"}
-    RateLimited:
-      description: too many requests from this client (per-IP limit, env RATE_LIMIT, default 20/minute)
-      content:
-        application/json:
-          schema: {$ref: "#/components/schemas/Envelope"}
-          example: {success: false, data: null, error: "rate limit exceeded: 20 per 1 minute"}
+  title: BriefReady API
+  version: 1.0.0
 paths:
   /health:
     get:
+      summary: Service health check
       responses:
         "200":
-          description: up
-          content:
-            application/json:
-              schema: {$ref: "#/components/schemas/Envelope"}
-              example: {success: true, data: {status: up}, error: null}
-  /samples:
+          description: Healthy
+  /api/samples:
     get:
+      summary: List sample project requests
       responses:
         "200":
-          description: seed cases
-          content:
-            application/json:
-              schema: {$ref: "#/components/schemas/Envelope"}
+          description: Sample requests wrapped in standard envelope
   /runs:
     post:
+      summary: Start an asynchronous brief review run
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [input]
+              required: [raw_text]
               properties:
-                input: {type: string, minLength: 1, maxLength: 4000}
-                privacy_mode: {type: boolean, default: false}
+                raw_text:
+                  type: string
+                  minLength: 20
+                  maxLength: 15000
       responses:
-        "200":
-          description: run started
-          content:
-            application/json:
-              schema: {$ref: "#/components/schemas/Envelope"}
-              example: {success: true, data: {run_id: abc123}, error: null}
-        "422": {$ref: "#/components/responses/ValidationError"}
-        "429": {$ref: "#/components/responses/RateLimited"}
-  /runs/{run_id}:
-    get:
-      parameters: [{name: run_id, in: path, required: true, schema: {type: string}}]
-      responses:
-        "200":
-          description: events + state
-          content:
-            application/json:
-              schema: {$ref: "#/components/schemas/Envelope"}
+        "202":
+          description: Run accepted (`{success, data: {run_id, status}, error}`)
+        "422":
+          description: Validation error envelope
+        "429":
+          description: Rate limit exceeded
   /runs/{run_id}/events:
     get:
-      parameters: [{name: run_id, in: path, required: true, schema: {type: string}}]
+      summary: Stream SSE trace events and final ReviewResult
+      parameters:
+        - name: run_id
+          in: path
+          required: true
+          schema:
+            type: string
       responses:
         "200":
-          description: "SSE stream of {node, status, tier_used, ms}"
-          content:
-            text/event-stream: {}
-  /runs/{run_id}/resume:
+          description: text/event-stream (`trace` and `complete` events)
+        "404":
+          description: Run not found
+  /runs/{run_id}:
+    get:
+      summary: Fetch completed or in-progress run result
+      parameters:
+        - name: run_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ReviewResult wrapped in standard envelope
+        "404":
+          description: Run not found
+  /api/review:
     post:
-      parameters: [{name: run_id, in: path, required: true, schema: {type: string}}]
+      summary: Synchronous brief review for direct API and automated tests
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [approve]
+              required: [raw_text]
               properties:
-                approve: {type: boolean}
+                raw_text:
+                  type: string
+                  minLength: 20
+                  maxLength: 15000
       responses:
         "200":
-          description: resumed
-          content:
-            application/json:
-              schema: {$ref: "#/components/schemas/Envelope"}
-        "422": {$ref: "#/components/responses/ValidationError"}
-        "429": {$ref: "#/components/responses/RateLimited"}
+          description: ReviewResult wrapped in standard envelope
+        "422":
+          description: Validation error envelope
+        "503":
+          description: All inference providers unavailable

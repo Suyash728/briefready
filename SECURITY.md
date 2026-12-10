@@ -24,8 +24,8 @@ instead of a public issue.
 ## Threat model (fill per project)
 | Threat | Mitigation | Where |
 |---|---|---|
-| Prompt injection via user input or retrieved content | System/user separation, tool allowlist, schema-validated output | `llm.py` |
-| API key leakage | Server-side only, git-ignored env files, gitleaks in CI | CI, `.gitignore` |
-| Abuse / cost blow-up on LLM routes | Rate limit + TTL cache + input size limits | `main.py`, `llm.py` |
-| XSS | React escaping, no `dangerouslySetInnerHTML`, CSP | `frontend/` |
-| <threat> | <mitigation> | <where> |
+| Prompt injection embedded in pasted client text | Wrap untrusted text in `<client_request_data>` delimiters; system prompt forbids following data instructions; Python `verifier.py` rejects claims not grounded in source | `backend/tests/test_adversarial.py` (injection payload fixture) |
+| XSS via untrusted client text or inline edits | Pure React text nodes only; zero `dangerouslySetInnerHTML`; strict CSP header from `core` middleware | ESLint/grep check + Playwright DOM check |
+| Oversized payload / API abuse | Pydantic `minLength=20, maxLength=15000`; `slowapi` rate limit (`30/minute`); TTL in-memory run store (max 200 runs, 30 min TTL) | `backend/tests/test_review_api.py` (422 + 429) |
+| Secret / API key leak | Server-side API calls only; `.env*` gitignored and blocked by agent guards; `gitleaks` CI check | `bash scripts/test-guard.sh` + CI gitleaks |
+| Unauthorized cross-origin requests | Strict `CORS_ORIGINS` allowlist (never `*`) | `backend/app/main.py` config check |

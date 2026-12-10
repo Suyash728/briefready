@@ -1,30 +1,11 @@
-# Traceability
+# Requirements Traceability
 
-Every MUST in AGENTS.md has a row here. Update a row whenever a feature or its tests change.
-Source: **PS-explicit** (stated in the problem statement) · **PS-implicit** (needed to satisfy it) · **User need** (from research/interviews).
-Status: `todo` · `in progress` · `done` (tested + demoable) · `cut` (moved to WON'T).
-
-| Req ID | Requirement | Source | Feature | Test(s) | Demo moment | Status |
-|---|---|---|---|---|---|---|
-| R1 | <what the user must be able to do> | PS-explicit | <feature / screen> | `backend/tests/test_<x>.py::test_<y>`, `frontend/e2e/<z>.spec.ts` | <mm:ss in demo> | todo |
-| R2 | <...> | PS-implicit | <...> | <...> | <...> | todo |
-| R3 | <...> | User need | <...> | <...> | <...> | todo |
-
-## Non-functional requirements
-| Req ID | Requirement | Evidence | Status |
-|---|---|---|---|
-| NF1 | Works offline (Privacy Mode: local model only) | `bash scripts/smoke_demo.sh --privacy` | todo |
-| NF2 | Accessible (WCAG 2.2 AA target, axe clean) | `frontend/e2e/demo-path.spec.ts` | todo |
-| NF3 | Secure by default (headers, CORS, rate limit, validation) | SECURITY.md, `backend/tests/` | todo |
-| NF4 | CI green (lint, types, tests, coverage, audits) | `.github/workflows/ci.yml` | todo |
-
-## Worked example (sample case)
-What the app already does, filled in as a reference. Every test cited exists; replace this section with
-your event's rows (or keep R-ex rows that you demo). Vitest tests are cited as `file::"it name"`.
-
-| Req ID | Requirement | Source | Feature | Test(s) | Demo moment | Status |
-|---|---|---|---|---|---|---|
-| R-ex1 | Load a sample case into the input | User need | `GET /samples` + "Load sample case" button (`page.tsx`) | `backend/tests/test_samples.py::test_samples_are_seeded`, `frontend/src/app/page.test.tsx::"loads the sample case into the input"`, `frontend/e2e/demo-path.spec.ts` (demo path) | first click of the demo | done |
-| R-ex2 | Run the agent, approve, and watch trace events stream live | PS-implicit | `POST /runs` + SSE `GET /runs/{id}/events` + `TracePanel` | `backend/tests/test_runs.py::test_graph_interrupt_and_resume`, `backend/tests/test_runs.py::test_graph_reject_cancels_action`, `frontend/src/components/TracePanel.test.tsx::"renders one live list item per event with tier and timing"`, `frontend/e2e/demo-path.spec.ts` (only test that exercises the SSE stream end to end) | run + approve | done |
-| R-ex3 | Privacy Mode forces the local model tier | User need | `privacy_mode` / `PRIVACY_MODE` in `llm.py` | `backend/tests/test_llm.py::test_privacy_mode_never_calls_cloud`, `backend/tests/test_llm.py::test_privacy_mode_env_accepts_truthy_values`, `backend/tests/test_llm.py::test_tier_order_default_and_privacy` | Privacy Mode on: every model call answered by the local tier | done |
-| NF-ex | Accessible demo path (WCAG 2.2 AA tags, no serious/critical axe violations) | PS-implicit | labelled landmarks + controls, `aria-live` status updates | `frontend/e2e/demo-path.spec.ts` (axe at each step of the demo path), `frontend/src/app/page.test.tsx::"has a labelled main landmark and a labelled case input"` | whole demo | done |
+| ID | Requirement | Feature | Tests | Status |
+|---|---|---|---|---|
+| R1 | Paste raw project request (20–15,000 chars) + side-by-side original wording | Split-pane intake, 3 sample requests, preserved original pane | `backend/tests/test_review_api.py`, `frontend/e2e/demo.spec.ts` | [ ] |
+| R2 | Extract deliverables, features, constraints, dates, responsibilities labeled Confirmed / Unclear / Missing | LangGraph `extract_claims` node + strict Pydantic taxonomy | `backend/tests/test_graph.py` | [ ] |
+| R3 | Verbatim quote citation for every Confirmed & Unclear item; zero fabricated assumptions | Python `verify_grounding` span matcher, invented-number guard, 1-retry `repair_claims` + auto-demote | `backend/tests/test_verifier.py`, `backend/tests/test_adversarial.py` | [ ] |
+| R4 | Flag vague terms ("modern", "simple", "quickly", "ASAP") & name unsettled decisions | ISO 29148 `smells.py` + bidirectional `HighlightPane` | `backend/tests/test_smells.py`, `frontend/src/components/__tests__/spans.test.ts` | [ ] |
+| R5 | Editable brief & deliverables checklist using Confirmed details only; unresolved marked `To be confirmed` | Confirmed-only synthesizer, `BriefEditor`, Readiness Score | `backend/tests/test_readiness.py`, `frontend/src/components/__tests__/BriefEditor.test.tsx` | [ ] |
+| R6 | Short, prioritized client questions user can edit & copy | Blocker-ranked `QuestionsPanel` + 1-click Copy (Brief / Checklist / Questions) | `frontend/e2e/demo.spec.ts` | [ ] |
+| R7 | Resilient LLM fallback, prompt-injection defense, WCAG accessibility | 3-tier `llm.py`, XML delimiters, CSP/rate limit, `aria-live` TracePanel, axe-core | `backend/tests/test_review_api.py`, `frontend/e2e/demo.spec.ts` | [ ] |

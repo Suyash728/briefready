@@ -1,111 +1,64 @@
-# AGENTS.md — BriefReady
-Single rules file for every coding agent (Claude Code via the CLAUDE.md symlink, Antigravity, opencode). Keep < 150 lines.
+# BriefReady — Engineering Guide
 
 ## Purpose
-<one line: who, pain, our twist>  ← fill from the problem statement.
-- MUST: <feature> — <rubric line / Req ID>   (each MUST maps to a row in docs/traceability.md)
-- WON'T: <feature>   (banned until every MUST is demoable)
+BriefReady turns a raw client project request (email or chat message) into an editable, quote-verified project brief, deliverables checklist, and prioritized client questions without presenting assumptions as facts.
 
-## Commands
-```
-bash scripts/dev.sh                          # API :8787 + UI :3000
-bash scripts/ci-local.sh                     # full local CI, same steps as .github/workflows/ci.yml
-cd backend && uv run ruff check . && uv run ruff format --check .
-cd backend && uv run pytest -q --cov=app --cov-report=term-missing
-cd backend && uv run bandit -q -r app -ll && uv run pip-audit
-cd frontend && npm run lint && npm run typecheck && npm test
-cd frontend && npm run test:e2e              # Playwright demo path + axe scan
-bash scripts/smoke_demo.sh [--privacy]       # MUST pass before every commit; paste raw output
-```
+### Must Deliver
+- Split-pane UI displaying original pasted text alongside structured review (Confirmed / Unclear / Missing).
+- Deterministic ISO 29148 vague-term smell scanner with exact character offsets.
+- LangGraph verification pipeline: extract claims, programmatically verify verbatim quotes and block invented numerals/dates, run one repair retry or auto-demote ungrounded claims to Unclear.
+- Editable draft brief and deliverables checklist populated strictly from verified Confirmed items (`To be confirmed` for unresolved fields).
+- Prioritized, editable client questions with one-click copy (full brief, checklist, questions).
+- Bidirectional highlight linking claims/smells to exact spans in the original text + Readiness Score.
 
-## Model policy
-- **Every** LLM call goes through `backend/app/services/llm.py` (`chat()`). No provider SDKs anywhere else.
-- Tier order: Groq -> (429/timeout/error) Gemini Flash-Lite -> (no network / Privacy Mode) local vLLM.
-- If the event has a sponsor model, it becomes Tier 1 when the event says so: add it as a tier in llm.py and to the table below.
-- Model IDs come from env/config (`GROQ_MODEL`, `GEMINI_MODEL`, `VLLM_MODEL`, ...), never hard-coded in routes or agents.
-- `PRIVACY_MODE` (env) or `privacy_mode` (request) forces the local tier only. `LLM_MOCK=1` returns canned replies (tests/CI).
-- VRAM rule: one vLLM model at a time; swap between features, never during the demo.
+### Out of Scope
+- External SaaS integrations (Jira, Slack, WhatsApp API, Gmail OAuth).
+- User authentication or persistent database storage.
+- Automatic pricing, hour, or deadline estimation from vague inputs.
 
-| Tier | Model | Notes |
-|---|---|---|
-| 1 Groq | `openai/gpt-oss-120b` (fast: `openai/gpt-oss-20b`) | 3 s timeout |
-| 1 Groq vision | `qwen/qwen3.8-27b` | Preview — image input only |
-| 2 Gemini | `gemini-3.5-flash-lite` | fallback, 500 req/day free |
-| 2 Gemini premium | `gemini-3.8-flash` | `GEMINI_PREMIUM_MODEL`; use sparingly, 20 req/day free |
-| 3 local | `nvidia/Qwen3-14B-NVFP4` @ `http://localhost:8001/v1` | vision: Qwen2.5-VL-7B-NVFP4; omni: Phi-4-mm-NVFP4 |
-| Embeddings | `gemini-embedding-2` @768 dims, or local `BAAI/bge-m3` | |
-| STT | Groq `whisper-large-v3` | |
+## Model Routing (`backend/app/services/llm.py` ONLY)
+| Tier | Provider | Env Var | Default Model ID | Use |
+|---|---|---|---|---|
+| 1 | Groq | `GROQ_MODEL` | `openai/gpt-oss-120b` | Fast structured extraction & question ranking |
+| 2 | Gemini | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Automatic timeout/429 fallback |
+| 2b | Gemini Premium | `GEMINI_PREMIUM_MODEL` | `gemini-3.8-flash` | Complex repair pass only |
+| 3 | Local vLLM | `VLLM_MODEL` | `nvidia/Qwen3-14B-NVFP4` | Local fallback (`:8001/v1`) |
 
-## Architecture map
-- `backend/app/main.py` — FastAPI routes; envelope `{success, data, error}` on every response (errors too)
-- `backend/app/services/llm.py` — the only place model calls happen (3-tier router, cache, mock)
-- `backend/app/services/trace.py` — per-run events -> SSE `GET /runs/{id}/events`
-- `backend/app/agents/graph.py` — LangGraph (spec: `agents/graph.md`); `crew.py` optional CrewAI (`uv sync --extra crew`)
-- `backend/app/seed.py` — sample cases for "Load sample case"; `backend/tests/` — pytest (no real providers)
-- `frontend/src/app/page.tsx` — main screen; `frontend/src/components/` — UI components; `frontend/e2e/` — Playwright
-- `agents/` — agent specs
-- `scripts/` — local CI, agent guard tests and helper scripts
-- `docs/traceability.md` — requirement -> feature -> test -> demo moment
-- `openapi.yaml` — frozen API contract (Prism mock: `npx @stoplight/prism-cli mock openapi.yaml -p 4010`)
+Never call LLM SDKs outside `backend/app/services/llm.py`. Never hard-code model IDs in routes or agents.
 
-## Conventions
-- Response envelope `{success, data, error}` for every route, including 4xx/5xx.
-- Pydantic model (with length/size limits) on every request body; TS types (or zod) for every API response on the frontend.
-- Typed code: TS strict, Python type hints on public functions. Small functions, feature folders, no dead code, no TODOs on the demo path.
+## Architecture Map
+- `backend/app/schemas/review.py` — Pydantic v2 schemas (`extra="forbid"`).
+- `backend/app/services/smells.py` — Deterministic ISO 29148 vague-term scanner.
+- `backend/app/services/verifier.py` — Exact/normalised substring quote matcher & invented-number guard.
+- `backend/app/services/readiness.py` — Deterministic 0–100 Brief Readiness Score calculator.
+- `backend/app/agents/graph.py` — LangGraph 5-node verification workflow + SSE trace emission.
+- `backend/app/seed.py` — 3 realistic sample client requests.
+- `frontend/src/lib/spans.ts` — Non-overlapping span merger for source text highlighting.
+- `frontend/src/components/HighlightPane.tsx` — Interactive original-text viewer with bidirectional highlights.
+- `frontend/src/components/BriefEditor.tsx` — Editable Confirmed-only brief & checklist (`To be confirmed` defaults).
+- `frontend/src/components/QuestionsPanel.tsx` — Ranked, editable, copy-ready client questions.
+- `frontend/src/components/TracePanel.tsx` — Live SSE agent audit trace (`aria-live="polite"`).
 
-## Security
-- No secrets client-side: only `NEXT_PUBLIC_*` values that are safe to publish. No `dangerouslySetInnerHTML`.
-- CORS from `CORS_ORIGINS` (never `*` in prod). Rate limits on LLM routes. Validate and size-limit inputs and uploads.
-- Prompt-injection guard: system/user message separation, tool allowlist, schema-validated LLM output before acting.
-- No PII or secrets in logs. Row Level Security on every user table. Security headers on API and UI.
-
-## Accessibility (target WCAG 2.2 AA)
-Semantic HTML and landmarks, a label for every control, contrast >= 4.5:1, full keyboard path, visible focus,
-`aria-live` for streamed AI output and status changes. axe scan must report no serious/critical violations.
-
-## Efficiency
-Async I/O on network calls, TTL cache on LLM/external calls, stream long responses, DB indexes + pagination on lists.
-
-## Definition of Done (every feature)
-- [ ] Works end-to-end on seed data ("Load sample case")
-- [ ] Unit tests incl. at least one edge case
-- [ ] e2e/axe on the demo path
-- [ ] Lint, format and types clean (ruff, eslint, prettier, tsc)
-- [ ] Inputs validated; errors return the envelope
-- [ ] a11y basics + axe clean
-- [ ] Hot path cached or streamed
-- [ ] Requirement IDs ticked in docs/traceability.md
-- [ ] CI green; commit names the feature + requirement IDs
-- [ ] `.notes/STATUS.md` overwritten
+## Definition of Done
+- Works end-to-end on seed data ("Load sample case").
+- Unit tests (incl. >= 1 edge case) and Playwright/axe demo path pass; coverage >= `COV_MIN`.
+- Lint, format, type-check clean; inputs validated; standard `{success, data, error}` envelope; no `dangerouslySetInnerHTML`.
+- Requirement IDs ticked in `docs/traceability.md`; `.notes/STATUS.md` overwritten.
+- Conventional Commit naming the user-visible feature and requirement IDs.
 
 ## Do-not-touch
 - Never read `.env*` (only `.env.example`). Never push to `main`.
-- Env setup is a human step: agents may not create or copy env files (`cp .env.example .env.local` is blocked).
-- Never edit `openapi.yaml` or change model IDs without asking.
-- Never disable tests, skip checks or lower thresholds (COV_MIN etc.) to make CI pass.
+- Never edit `openapi.yaml` (frozen contract) or change model IDs without asking.
+- Never disable tests, skip checks, or lower `COV_MIN`.
 
-## Working notes
-If `.notes/STATUS.md` exists, read it before starting. After each completed feature, fix or major change, OVERWRITE it
-(never append, <= 30 lines) in this format:
-```
-# Status · <project> · <YYYY-MM-DD HH:MM IST> · <agent>
-Now: <in progress, one line>
-Done: <feature> -> <evidence: tests / e2e / visible result>   (one line each)
-Next: <next features>
+## Local Status Format (`.notes/STATUS.md`, overwrite <= 30 lines)
+```text
+# Status · BriefReady · <YYYY-MM-DD HH:MM IST> · <agent>
+Now: <in progress>
+Done: <feature> -> <evidence>
+Next: <next feature>
 Checks: ci-local <pass|fail, cov %> · e2e <pass|fail> · smoke <pass|fail> · deploy <url|none>
 Decisions: <choice + why>
 Blockers / risks: <...>
 Known issues: <...>
 ```
-`.notes/` is local and gitignored; never quote it in committed files.
-
-## Commits and docs
-- Conventional Commits: `(feat|fix|test|docs|refactor|chore|ci)(scope): <user-visible change> (<requirement IDs>)`.
-- Commits, docs and comments name features, files, endpoints and tools, never internal plan labels or step numbers.
-- If a local commit hook rejects wording, rephrase; never use `--no-verify`.
-
-## Rules
-- Build each feature end to end (storage -> API/agent -> UI), one feature per session; start a fresh session after each commit.
-- Use the agent's available skills and docs tools (e.g. Context7) for library APIs.
-- If a fix fails twice: stop, start a fresh session and restate the bug (expected, actual, error, repro).
-- Prefer CLIs (gh, git, vercel, uv, pytest, npm) over MCP wrappers; `scripts/mcp-setup.sh` adds project MCP servers.
