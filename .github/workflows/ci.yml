@@ -44,7 +44,7 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.0 # exact tag: setup-uv publishes no floating major tags
+      - uses: astral-sh/setup-uv@v10.4.2 # exact tag: setup-uv publishes no floating major tags
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           enable-cache: true
@@ -90,7 +90,7 @@ jobs:
       LLM_MOCK: "1" # no LLM keys in CI; the router returns canned replies
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.0 # exact tag: setup-uv publishes no floating major tags
+      - uses: astral-sh/setup-uv@v10.4.2 # exact tag: setup-uv publishes no floating major tags
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           enable-cache: true
